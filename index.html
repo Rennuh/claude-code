@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaCyber // NL Pharmacy Cyber Attack Simulator</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="matrix-bg"></canvas>
+
+    <div id="scanlines"></div>
+
+    <div id="app">
+        <!-- Top bar -->
+        <header id="top-bar">
+            <div class="logo">
+                <span class="logo-icon">&#9760;</span>
+                <span class="logo-text">PHARMA<span class="accent">CYBER</span></span>
+                <span class="logo-sub">// NL PHARMACY ATTACK SIMULATOR</span>
+            </div>
+            <div class="status-bar">
+                <span class="status-item blink">&#9679; CONNECTED</span>
+                <span class="status-item" id="clock"></span>
+                <span class="status-item" id="target-count">TARGETS: ---</span>
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <div id="main-content">
+            <!-- Left panel: Map + Search -->
+            <div id="left-panel">
+                <div class="panel-header">
+                    <span class="panel-title">&gt; TARGET ACQUISITION</span>
+                    <span class="panel-badge">PHASE 1</span>
+                </div>
+                <div id="search-container">
+                    <div class="search-box">
+                        <span class="search-icon">&#128269;</span>
+                        <input type="text" id="search-input" placeholder="Search pharmacy target..." autocomplete="off" />
+                        <span class="search-shortcut">Ctrl+K</span>
+                    </div>
+                    <div id="search-results" class="hidden"></div>
+                </div>
+                <div id="map-container">
+                    <div id="map"></div>
+                    <div id="map-overlay" class="hidden">
+                        <div class="loading-spinner"></div>
+                        <span>SCANNING TARGETS...</span>
+                    </div>
+                </div>
+                <div id="pharmacy-count-bar">
+                    <span id="pharmacy-stats">Loaded: 0 pharmacies | Visible: 0</span>
+                </div>
+            </div>
+
+            <!-- Right panel: Attack simulation -->
+            <div id="right-panel">
+                <!-- Target info (shown after selection) -->
+                <div id="target-info" class="panel-section hidden">
+                    <div class="panel-header">
+                        <span class="panel-title">&gt; TARGET PROFILE</span>
+                        <button id="btn-deselect" class="btn-small">&#10005; CLEAR</button>
+                    </div>
+                    <div id="target-details">
+                        <div class="detail-row">
+                            <span class="detail-label">NAME</span>
+                            <span class="detail-value" id="target-name">---</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">LOCATION</span>
+                            <span class="detail-value" id="target-location">---</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">ADDRESS</span>
+                            <span class="detail-value" id="target-address">---</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">POSTCODE</span>
+                            <span class="detail-value" id="target-postcode">---</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">COORDINATES</span>
+                            <span class="detail-value" id="target-coords">---</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">STATUS</span>
+                            <span class="detail-value status-vulnerable">VULNERABLE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- No target selected placeholder -->
+                <div id="no-target" class="panel-section">
+                    <div class="placeholder-content">
+                        <div class="ascii-art">
+    ┌──────────────────────────┐
+    │  SELECT A TARGET FROM    │
+    │  THE MAP OR USE SEARCH   │
+    │  TO BEGIN SIMULATION     │
+    └──────────────────────────┘
+                        </div>
+                        <p class="hint-text">Click a pharmacy marker or search above</p>
+                    </div>
+                </div>
+
+                <!-- Attack vector selection -->
+                <div id="attack-vectors" class="panel-section hidden">
+                    <div class="panel-header">
+                        <span class="panel-title">&gt; SELECT ATTACK VECTOR</span>
+                        <span class="panel-badge">PHASE 2</span>
+                    </div>
+                    <div id="vector-list">
+                        <button class="vector-btn" data-vector="phishing">
+                            <span class="vector-icon">&#9993;</span>
+                            <div class="vector-info">
+                                <span class="vector-name">PHISHING ATTACK</span>
+                                <span class="vector-desc">Social engineering via email. Craft convincing messages to trick employees.</span>
+                            </div>
+                            <span class="vector-difficulty easy">EASY</span>
+                        </button>
+                        <button class="vector-btn" data-vector="ransomware">
+                            <span class="vector-icon">&#128274;</span>
+                            <div class="vector-info">
+                                <span class="vector-name">RANSOMWARE DEPLOYMENT</span>
+                                <span class="vector-desc">Encrypt critical pharmacy systems and demand payment.</span>
+                            </div>
+                            <span class="vector-difficulty medium">MEDIUM</span>
+                        </button>
+                        <button class="vector-btn" data-vector="sqli">
+                            <span class="vector-icon">&#128376;</span>
+                            <div class="vector-info">
+                                <span class="vector-name">SQL INJECTION</span>
+                                <span class="vector-desc">Exploit web application vulnerabilities to access patient databases.</span>
+                            </div>
+                            <span class="vector-difficulty medium">MEDIUM</span>
+                        </button>
+                        <button class="vector-btn" data-vector="mitm">
+                            <span class="vector-icon">&#128225;</span>
+                            <div class="vector-info">
+                                <span class="vector-name">MAN-IN-THE-MIDDLE</span>
+                                <span class="vector-desc">Intercept communications between pharmacy and suppliers.</span>
+                            </div>
+                            <span class="vector-difficulty hard">HARD</span>
+                        </button>
+                        <button class="vector-btn" data-vector="supply-chain">
+                            <span class="vector-icon">&#128230;</span>
+                            <div class="vector-info">
+                                <span class="vector-name">SUPPLY CHAIN ATTACK</span>
+                                <span class="vector-desc">Compromise pharmacy software update mechanisms.</span>
+                            </div>
+                            <span class="vector-difficulty hard">HARD</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Attack simulation steps -->
+                <div id="attack-simulation" class="panel-section hidden">
+                    <div class="panel-header">
+                        <span class="panel-title">&gt; ATTACK SIMULATION</span>
+                        <span class="panel-badge" id="attack-phase-badge">PHASE 3</span>
+                    </div>
+                    <div id="step-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <span id="step-counter">Step 0/0</span>
+                    </div>
+                    <div id="step-content"></div>
+                    <div id="step-actions">
+                        <button id="btn-prev-step" class="btn-action" disabled>&lt; BACK</button>
+                        <button id="btn-next-step" class="btn-action accent">&gt; EXECUTE</button>
+                        <button id="btn-abort" class="btn-action danger">ABORT MISSION</button>
+                    </div>
+                </div>
+
+                <!-- Attack result -->
+                <div id="attack-result" class="panel-section hidden">
+                    <div class="panel-header">
+                        <span class="panel-title">&gt; MISSION REPORT</span>
+                    </div>
+                    <div id="result-content"></div>
+                    <button id="btn-new-attack" class="btn-action accent full-width">NEW ATTACK</button>
+                </div>
+
+                <!-- Terminal log -->
+                <div id="terminal" class="panel-section">
+                    <div class="panel-header">
+                        <span class="panel-title">&gt; SYSTEM LOG</span>
+                        <button id="btn-clear-log" class="btn-small">CLEAR</button>
+                    </div>
+                    <div id="terminal-output">
+                        <div class="log-line"><span class="log-time">[00:00:00]</span> <span class="log-text">PharmaCyber v1.0 initialized...</span></div>
+                        <div class="log-line"><span class="log-time">[00:00:01]</span> <span class="log-text">Loading NL pharmacy database...</span></div>
+                        <div class="log-line"><span class="log-time">[00:00:02]</span> <span class="log-text warning">&#9888; EDUCATIONAL PURPOSE ONLY - NO REAL ATTACKS</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom disclaimer -->
+        <footer id="disclaimer">
+            &#9888; EDUCATIONAL CYBERSECURITY AWARENESS SIMULATOR - NO REAL ATTACKS ARE PERFORMED - ALL DATA IS SIMULATED
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="pharmacies.js"></script>
+    <script src="attacks.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
